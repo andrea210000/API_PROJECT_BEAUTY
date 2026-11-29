@@ -15,7 +15,10 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularClient", policy =>
     {
-        policy.AllowAnyOrigin()//permite que lleguen peticiones http de cualquier origen, pero pues con nuestra cookie se comprueba ese http para hacerlo o no
+        policy.WithOrigins(
+            "https://beauty-spa-gules.vercel.app",
+            "https://beauty-spa-admin.vercel.app"
+        )//permite que lleguen peticiones http de cualquier origen, pero pues con nuestra cookie se comprueba ese http para hacerlo o no, SE DETERMINAN URLS A VALIDAR
        .AllowAnyHeader()
       .AllowAnyMethod();
 
