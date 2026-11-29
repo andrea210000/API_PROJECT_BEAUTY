@@ -118,4 +118,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers(); // Map controller routes for API endpoints
 
+app.MapGet("/health", () => Results.Ok(new {status = "ok"}));
+
 app.Run(); // Run the application
