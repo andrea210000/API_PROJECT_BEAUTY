@@ -132,7 +132,7 @@ namespace API_PROJECT_BEAUTY.Controllers
                 }
 
                 decimal impuestos = Math.Round(subtotal * 0.19m, 0, MidpointRounding.AwayFromZero);
-                decimal envio = subtotal > 0 ? 10000m : 0m;
+                decimal envio = subtotal > 0 ? 5000m : 0m;
                 decimal total = subtotal + impuestos + envio;
 
                 var venta = new Ventum
@@ -220,7 +220,7 @@ namespace API_PROJECT_BEAUTY.Controllers
             {
                 var subtotal = v.Detalle.Sum(d => d.Subtotal);
                 var impuestos = Math.Round(subtotal * 0.19m, 0, MidpointRounding.AwayFromZero);
-                var envio = subtotal > 0 ? 10000m : 0m;
+                var envio = subtotal > 0 ? 5000m : 0m;
                 return new VentaResponseDto
                 {
                     IdVenta = v.IdVenta,
