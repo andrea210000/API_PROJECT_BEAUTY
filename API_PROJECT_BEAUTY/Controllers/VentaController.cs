@@ -46,7 +46,6 @@ namespace API_PROJECT_BEAUTY.Controllers
         }
 
         // POST api/Venta/CrearVenta
-        // Recibe el carrito y el método de pago. En UNA transacción:
         // valida stock, crea la venta + detalle, descuenta stock y registra el pago.
         // Si algo falla, no se guarda nada.
         [Authorize]
@@ -62,12 +61,16 @@ namespace API_PROJECT_BEAUTY.Controllers
             if (data.Items.Any(i => i.IdProducto <= 0 || i.Cantidad <= 0))
                 return BadRequest(new { mensaje = "Hay productos o cantidades inválidas en el carrito" });
 
+            var metodosPermitidos = new[] { 2, 6, 7 };
+            if (!metodosPermitidos.Contains(data.IdMetodoPago))
+                return BadRequest(new { mensaje = "Método de pago no permitido para compras en línea" });
+
             var metodo = await _context.MetodoPagos.FindAsync(data.IdMetodoPago);
             if (metodo == null)
                 return BadRequest(new { mensaje = "Método de pago no válido" });
 
-            // Tarjeta (crédito o débito): solo validación de formato, NO se guarda nada
             bool esTarjeta = data.IdMetodoPago == 2 || data.IdMetodoPago == 6;
+            bool esTransferencia = data.IdMetodoPago == 7;
             if (esTarjeta)
             {
                 var t = data.Tarjeta;
@@ -82,6 +85,9 @@ namespace API_PROJECT_BEAUTY.Controllers
                     return BadRequest(new { mensaje = "Los datos de la tarjeta no son válidos (número de 16 dígitos, MM/AA y CVV de 3)" });
             }
 
+            if (esTransferencia && string.IsNullOrWhiteSpace(data.Comprobante))
+                return BadRequest(new { mensaje = "Debes indicar la referencia o comprobante de la transferencia" });
+
             var usuario = await _context.Usuarios
                 .Include(u => u.IdClienteNavigation)
                 .FirstOrDefaultAsync(u => u.IdUsuario == idUsuario);
@@ -92,13 +98,12 @@ namespace API_PROJECT_BEAUTY.Controllers
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Los items repetidos del carrito se agrupan (2 de A + 3 de A = 5 de A)
                 var itemsAgrupados = data.Items
                     .GroupBy(i => i.IdProducto)
                     .Select(g => new { IdProducto = g.Key, Cantidad = g.Sum(i => i.Cantidad) })
                     .ToList();
 
-                decimal total = 0;
+                decimal subtotal = 0;
                 var detalles = new List<DetalleVentum>();
 
                 foreach (var item in itemsAgrupados)
@@ -112,11 +117,10 @@ namespace API_PROJECT_BEAUTY.Controllers
                     if (producto.Stock < item.Cantidad)
                         return BadRequest(new { mensaje = $"Stock insuficiente de \"{producto.Nombre}\" (quedan {producto.Stock})" });
 
-                    // Descuento de stock
                     producto.Stock -= item.Cantidad;
 
                     decimal subtotalLinea = producto.Precio * item.Cantidad;
-                    total += subtotalLinea;
+                    subtotal += subtotalLinea;
 
                     detalles.Add(new DetalleVentum
                     {
@@ -127,7 +131,10 @@ namespace API_PROJECT_BEAUTY.Controllers
                     });
                 }
 
-                // Venta
+                decimal impuestos = Math.Round(subtotal * 0.19m, 0, MidpointRounding.AwayFromZero);
+                decimal envio = subtotal > 0 ? 10000m : 0m;
+                decimal total = subtotal + impuestos + envio;
+
                 var venta = new Ventum
                 {
                     IdCliente = usuario.IdClienteNavigation.IdCliente,
@@ -135,16 +142,14 @@ namespace API_PROJECT_BEAUTY.Controllers
                     Total = total
                 };
                 _context.Venta.Add(venta);
-                await _context.SaveChangesAsync(); // para tener el IdVenta
+                await _context.SaveChangesAsync();
 
-                // Detalle de la venta
                 foreach (var d in detalles)
                 {
                     d.IdVenta = venta.IdVenta;
                     _context.DetalleVenta.Add(d);
                 }
 
-                // Pago de la venta (1 venta = 1 pago)
                 _context.PagoVenta.Add(new PagoVentum
                 {
                     IdVenta = venta.IdVenta,
@@ -160,6 +165,9 @@ namespace API_PROJECT_BEAUTY.Controllers
                 {
                     mensaje = "Compra realizada correctamente",
                     idVenta = venta.IdVenta,
+                    subtotal,
+                    impuestos,
+                    envio,
                     total
                 });
             }
@@ -187,27 +195,44 @@ namespace API_PROJECT_BEAUTY.Controllers
 
             int idCliente = usuario.IdClienteNavigation.IdCliente;
 
-            var ventas = await _context.Venta
+            var ventasRaw = await _context.Venta
                 .Where(v => v.IdCliente == idCliente)
                 .OrderByDescending(v => v.Fecha)
-                .Select(v => new VentaResponseDto
+                .Select(v => new
+                {
+                    v.IdVenta,
+                    v.Fecha,
+                    v.Total,
+                    MetodoPago = v.PagoVentum != null ? v.PagoVentum.IdMetodoPagoNavigation.NombreMetodo : "",
+                    Detalle = v.DetalleVenta.Select(d => new VentaDetalleResponseDto
+                    {
+                        IdProducto = d.IdProducto,
+                        Producto = d.IdProductoNavigation.Nombre,
+                        Medida = d.IdProductoNavigation.Medida,
+                        Cantidad = d.Cantidad,
+                        PrecioUnitario = d.PrecioUnitario,
+                        Subtotal = d.Subtotal
+                    }).ToList()
+                })
+                .ToListAsync();
+
+            var ventas = ventasRaw.Select(v =>
+            {
+                var subtotal = v.Detalle.Sum(d => d.Subtotal);
+                var impuestos = Math.Round(subtotal * 0.19m, 0, MidpointRounding.AwayFromZero);
+                var envio = subtotal > 0 ? 10000m : 0m;
+                return new VentaResponseDto
                 {
                     IdVenta = v.IdVenta,
                     Fecha = v.Fecha,
+                    Subtotal = subtotal,
+                    Impuestos = impuestos,
+                    Envio = envio,
                     Total = v.Total,
-                    MetodoPago = v.PagoVentum != null ? v.PagoVentum.IdMetodoPagoNavigation.NombreMetodo : "",
-                    Detalle = v.DetalleVenta
-                        .Select(d => new VentaDetalleResponseDto
-                        {
-                            IdProducto = d.IdProducto,
-                            Producto = d.IdProductoNavigation.Nombre,
-                            Cantidad = d.Cantidad,
-                            PrecioUnitario = d.PrecioUnitario,
-                            Subtotal = d.Subtotal
-                        })
-                        .ToList()
-                })
-                .ToListAsync();
+                    MetodoPago = v.MetodoPago,
+                    Detalle = v.Detalle
+                };
+            }).ToList();
 
             return Ok(ventas);
         }
