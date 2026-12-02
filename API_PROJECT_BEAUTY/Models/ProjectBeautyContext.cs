@@ -128,36 +128,26 @@ public partial class ProjectBeautyContext : DbContext
             entity.ToTable("cita");
 
             entity.HasIndex(e => e.IdCliente, "FK_CITA_CLIENTE");
-
             entity.HasIndex(e => e.IdEstado, "FK_CITA_ESTADO");
-
             entity.HasIndex(e => e.IdUsuario, "FK_CITA_USUARIO");
+            entity.HasIndex(e => e.IdMetodoPago, "FK_CITA_METODO_PAGO");
 
             entity.Property(e => e.IdCita).HasColumnName("ID_CITA");
-            entity.Property(e => e.FechaHora)
-                .HasColumnType("datetime")
-                .HasColumnName("FECHA_HORA");
+            entity.Property(e => e.FechaHora).HasColumnType("datetime").HasColumnName("FECHA_HORA");
             entity.Property(e => e.IdCliente).HasColumnName("ID_CLIENTE");
             entity.Property(e => e.IdEstado).HasColumnName("ID_ESTADO");
             entity.Property(e => e.IdUsuario).HasColumnName("ID_USUARIO");
-            entity.Property(e => e.Notas)
-                .HasMaxLength(255)
-                .HasColumnName("NOTAS");
+            entity.Property(e => e.IdMetodoPago).HasColumnName("ID_METODO_PAGO");
+            entity.Property(e => e.Notas).HasMaxLength(255).HasColumnName("NOTAS");
 
             entity.HasOne(d => d.IdClienteNavigation).WithMany(p => p.Cita)
-                .HasForeignKey(d => d.IdCliente)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_CITA_CLIENTE");
-
+                .HasForeignKey(d => d.IdCliente).OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_CITA_CLIENTE");
             entity.HasOne(d => d.IdEstadoNavigation).WithMany(p => p.Cita)
-                .HasForeignKey(d => d.IdEstado)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_CITA_ESTADO");
-
+                .HasForeignKey(d => d.IdEstado).OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_CITA_ESTADO");
             entity.HasOne(d => d.IdUsuarioNavigation).WithMany(p => p.Cita)
-                .HasForeignKey(d => d.IdUsuario)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_CITA_USUARIO");
+                .HasForeignKey(d => d.IdUsuario).OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_CITA_USUARIO");
+            entity.HasOne(d => d.IdMetodoPagoNavigation).WithMany(p => p.Cita)
+                .HasForeignKey(d => d.IdMetodoPago).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_CITA_METODO_PAGO");
         });
 
         modelBuilder.Entity<Cliente>(entity =>

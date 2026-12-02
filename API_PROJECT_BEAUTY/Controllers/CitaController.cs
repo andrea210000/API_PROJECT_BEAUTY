@@ -111,6 +111,7 @@ namespace API_PROJECT_BEAUTY.Controllers
                 var citas = await _context.Cita
                     .Where(c => c.IdCliente == usuario.IdCliente)
                     .Include(c => c.IdEstadoNavigation)
+                    .Include(c => c.IdMetodoPagoNavigation)
                     .Include(c => c.CitaServicios).ThenInclude(cs => cs.IdServicioNavigation)
                     .OrderBy(c => c.FechaHora)
                     .ToListAsync();
@@ -121,6 +122,8 @@ namespace API_PROJECT_BEAUTY.Controllers
                     FechaHora = c.FechaHora,
                     IdEstado = c.IdEstado,
                     EstadoNombre = c.IdEstadoNavigation?.Nombre ?? "",
+                    IdMetodoPago = c.IdMetodoPago,
+                    MetodoPagoNombre = c.IdMetodoPagoNavigation?.NombreMetodo,
                     Notas = c.Notas,
                     Total = c.CitaServicios.Sum(cs => cs.PrecioAplicado ?? 0),
                     Servicios = c.CitaServicios.Select(cs => new CitaServicioResponseDto
@@ -170,11 +173,11 @@ namespace API_PROJECT_BEAUTY.Controllers
             var cita = await _context.Cita.FirstOrDefaultAsync(c => c.IdCita == idCita && c.IdCliente == usuario.IdCliente);
             if (cita == null) return NotFound(new { mensaje = "Cita no encontrada" });
 
-            // Cambiar estado a Confirmada (IdEstado = 5)
-            cita.IdEstado = 5;
-            // Marcar método de pago como en línea (IdMetodoPago = 1)
-            cita.IdMetodoPago = 8;
+            cita.IdEstado = 5; // CONFIRMADA
+            cita.IdMetodoPago = 8; // Pago en línea
             await _context.SaveChangesAsync();
+            await _context.Entry(cita).Reference(c => c.IdEstadoNavigation).LoadAsync();
+            await _context.Entry(cita).Reference(c => c.IdMetodoPagoNavigation).LoadAsync();
 
             return Ok(new { mensaje = "Cita confirmada", idCita = cita.IdCita, estado = cita.IdEstadoNavigation?.Nombre, metodoPago = cita.IdMetodoPagoNavigation?.NombreMetodo });
         }
