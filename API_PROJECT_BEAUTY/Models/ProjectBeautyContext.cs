@@ -250,6 +250,11 @@ public partial class ProjectBeautyContext : DbContext
             entity.Property(e => e.NombreMetodo)
                 .HasMaxLength(50)
                 .HasColumnName("NOMBRE_METODO");
+
+            entity.HasData(
+                new MetodoPago { IdMetodoPago = 1, NombreMetodo = "Pago en línea" },
+                new MetodoPago { IdMetodoPago = 2, NombreMetodo = "Cancelación presencial" }
+            );
         });
 
         modelBuilder.Entity<Pago>(entity =>

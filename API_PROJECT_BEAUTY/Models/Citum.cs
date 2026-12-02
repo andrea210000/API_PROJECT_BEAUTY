@@ -25,5 +25,9 @@ public partial class Citum
 
     public virtual Usuario IdUsuarioNavigation { get; set; } = null!;
 
+    public int? IdMetodoPago { get; set; }
+
+    public virtual MetodoPago IdMetodoPagoNavigation { get; set; } = null!;
+
     public virtual ICollection<Pago> Pagos { get; set; } = new List<Pago>();
 }
