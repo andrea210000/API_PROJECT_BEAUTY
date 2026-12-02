@@ -1,0 +1,2 @@
+namespace API_PROJECT_BEAUTY.DTOs;
+public class ResenaResponseDto{public int IdResena{get;set;}public int Calificacion{get;set;}public string Comentario{get;set;}=string.Empty;public DateTime Fecha{get;set;}public string NombreCliente{get;set;}=string.Empty;public string Iniciales{get;set;}=string.Empty;public int? IdServicio{get;set;}public string? ServicioNombre{get;set;}public int? IdProducto{get;set;}public string? ProductoNombre{get;set;}}

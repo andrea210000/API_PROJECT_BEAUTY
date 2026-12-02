@@ -49,6 +49,7 @@ public partial class ProjectBeautyContext : DbContext
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
     public virtual DbSet<Ventum> Venta { get; set; }
+    public virtual DbSet<Resena> Resenas { get; set; }
     public object Usuario { get; internal set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -285,6 +286,28 @@ public partial class ProjectBeautyContext : DbContext
                 .HasForeignKey(d => d.IdMetodoPago)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PAGO_METODO");
+        });
+
+        modelBuilder.Entity<Resena>(entity =>
+        {
+            entity.HasKey(e => e.IdResena).HasName("PRIMARY");
+            entity.ToTable("resena");
+            entity.HasIndex(e => e.IdUsuario, "FK_RESENA_USUARIO");
+            entity.HasIndex(e => e.IdServicio, "FK_RESENA_SERVICIO");
+            entity.HasIndex(e => e.IdProducto, "FK_RESENA_PRODUCTO");
+
+            entity.Property(e => e.IdResena).HasColumnName("ID_RESENA");
+            entity.Property(e => e.IdUsuario).HasColumnName("ID_USUARIO");
+            entity.Property(e => e.IdServicio).HasColumnName("ID_SERVICIO");
+            entity.Property(e => e.IdProducto).HasColumnName("ID_PRODUCTO");
+            entity.Property(e => e.Calificacion).HasColumnName("CALIFICACION");
+            entity.Property(e => e.Comentario).HasMaxLength(500).HasColumnName("COMENTARIO");
+            entity.Property(e => e.Fecha).HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnName("FECHA");
+            entity.Property(e => e.Estado).HasMaxLength(20).HasDefaultValue("VISIBLE").HasColumnName("ESTADO");
+
+            entity.HasOne(d => d.IdUsuarioNavigation).WithMany().HasForeignKey(d => d.IdUsuario).OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_RESENA_USUARIO");
+            entity.HasOne(d => d.IdServicioNavigation).WithMany().HasForeignKey(d => d.IdServicio).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_RESENA_SERVICIO");
+            entity.HasOne(d => d.IdProductoNavigation).WithMany().HasForeignKey(d => d.IdProducto).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_RESENA_PRODUCTO");
         });
 
         modelBuilder.Entity<PagoVentum>(entity =>
