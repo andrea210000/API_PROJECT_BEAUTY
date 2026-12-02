@@ -9,6 +9,8 @@ public partial class MetodoPago
 
     public string NombreMetodo { get; set; } = null!;
 
+    public virtual ICollection<Citum> Cita { get; set; } = new List<Citum>();
+
     public virtual ICollection<PagoVentum> PagoVenta { get; set; } = new List<PagoVentum>();
 
     public virtual ICollection<Pago> Pagos { get; set; } = new List<Pago>();
