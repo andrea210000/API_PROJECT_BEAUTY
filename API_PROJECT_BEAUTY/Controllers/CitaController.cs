@@ -67,7 +67,8 @@ namespace API_PROJECT_BEAUTY.Controllers
                     IdUsuario = usuario.IdUsuario,
                     IdEstado = 4,
                     FechaHora = data.FechaHora,
-                    Notas = data.Notas
+                    Notas = data.Notas,
+                    IdMetodoPago = data.IdMetodoPago ?? 8
                 };
                 _context.Cita.Add(cita);
                 await _context.SaveChangesAsync(); // necesitamos el IdCita
@@ -156,6 +157,26 @@ namespace API_PROJECT_BEAUTY.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { mensaje = "Cita cancelada" });
+        }
+
+        // PATCH api/Cita/ConfirmarPago/{idCita}  (al completar el pago en línea, se confirma la cita)
+        [Authorize]
+        [HttpPatch("ConfirmarPago/{idCita:int}")]
+        public async Task<IActionResult> ConfirmarPago(int idCita)
+        {
+            var usuario = await ObtenerUsuarioLogueado();
+            if (usuario == null) return Unauthorized();
+
+            var cita = await _context.Cita.FirstOrDefaultAsync(c => c.IdCita == idCita && c.IdCliente == usuario.IdCliente);
+            if (cita == null) return NotFound(new { mensaje = "Cita no encontrada" });
+
+            // Cambiar estado a Confirmada (IdEstado = 5)
+            cita.IdEstado = 5;
+            // Marcar método de pago como en línea (IdMetodoPago = 1)
+            cita.IdMetodoPago = 8;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { mensaje = "Cita confirmada", idCita = cita.IdCita, estado = cita.IdEstadoNavigation?.Nombre, metodoPago = cita.IdMetodoPagoNavigation?.NombreMetodo });
         }
     }
 }

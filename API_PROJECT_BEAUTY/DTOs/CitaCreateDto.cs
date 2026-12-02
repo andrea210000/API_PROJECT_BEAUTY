@@ -12,6 +12,9 @@ public class CitaCreateDto
     [Required, MinLength(1, ErrorMessage = "Debe seleccionar al menos un servicio")]
     public List<int> IdServicios { get; set; } = new();
 
+    // Método de pago (1 = en línea, 2 = presencial, etc.)
+    public int? IdMetodoPago { get; set; }
+
     // Notas adicionales opcionales (alergias, preferencias, etc.)
     [StringLength(255)]
     public string? Notas { get; set; }

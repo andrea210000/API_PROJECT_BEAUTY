@@ -13,6 +13,8 @@ public class CitaResponseDto
     public DateTime FechaHora { get; set; }
     public int IdEstado { get; set; }
     public string EstadoNombre { get; set; } = null!;
+    public int? IdMetodoPago { get; set; }
+    public string? MetodoPagoNombre { get; set; }
     public string? Notas { get; set; }
     public decimal Total { get; set; }
     public List<CitaServicioResponseDto> Servicios { get; set; } = new();
